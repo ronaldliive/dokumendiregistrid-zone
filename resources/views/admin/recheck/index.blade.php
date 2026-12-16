@@ -18,6 +18,8 @@
                 </div>
             @endif
 
+            @include('admin.health.disk')
+
             {{-- Health --}}
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 text-sm">
                 <div class="border rounded p-4 {{ $heartbeatStale ? 'border-red-400 bg-red-50' : 'border-gray-200' }}">

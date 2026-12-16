@@ -50,6 +50,15 @@ class RecheckDaemon extends Command
         $limit = $this->option('limit') !== null ? (int)$this->option('limit') : null;
         $dryRun = (bool)$this->option('dry-run');
         $batchSize = (int)config('recheck.batch_size', 200);
+        if (!$dryRun && $limit === null && empty($this->option('document'))) {
+            try {
+                app(\App\Lib\Health\DiskHealth::class)->assertSpace();
+            } catch (\RuntimeException $exception) {
+                $this->error($exception->getMessage());
+                return self::FAILURE;
+            }
+        }
+
 
         $this->loadOrgHosts();
 

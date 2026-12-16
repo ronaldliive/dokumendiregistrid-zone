@@ -27,6 +27,7 @@ class RemoveFailedRedactions implements ShouldQueue
 
     public function handle(FailedRedactionRemoval $removal): void
     {
+        app(\App\Lib\Health\DiskHealth::class)->assertSpace();
         $result = $removal->run($this->reason, $this->reference);
 
         ComplianceAction::create([

@@ -8,6 +8,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote')->hourly();
 
+Schedule::command('app:disk-health')->everyFifteenMinutes()->withoutOverlapping(14);
+
 // PII pipeline: dispatch extraction / assessment jobs for whatever is behind
 // the current prompt or rules version (see pii_plan.md §3). Needs
 // `* * * * * php artisan schedule:run` in the app user's crontab.
