@@ -113,7 +113,14 @@ class MigrateSqliteToPostgres extends Command
             $cursor->bindValue(1,(int)$last,PDO::PARAM_INT);
             $cursor->bindValue(2,$batch,PDO::PARAM_INT);
             $cursor->execute();
-            $rows=$cursor->fetchAll(PDO::FETCH_ASSOC);
+            $rows=[];
+            $bytes=0;
+            while ($row=$cursor->fetch(PDO::FETCH_ASSOC)) {
+                $rows[]=$row;
+                foreach ($row as $value) if (is_string($value)) $bytes+=strlen($value);
+                // Bound batches by size as well as row count; one large row may exceed the budget.
+                if ($bytes>=16*1024*1024) break;
+            }
             $cursor->closeCursor();
             if (!$rows) break;
             $last=end($rows)['__import_rowid'];
@@ -184,10 +191,20 @@ class MigrateSqliteToPostgres extends Command
         ksort($row);
         foreach ($row as $k=>$v) {
             if ($v!==null) $row[$k]=in_array($types[$k],['json','jsonb'],true)
-                ? json_decode((string)$v,true,flags:JSON_THROW_ON_ERROR)
+                ? $this->canonicalJson(json_decode((string)$v,flags:JSON_THROW_ON_ERROR))
                 : (string)$v;
         }
         return hash('sha256',json_encode($row, JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+    }
+
+    private function canonicalJson(mixed $value): mixed
+    {
+        if (is_object($value)) {
+            $members=(array)$value;
+            ksort($members);
+            return (object)array_map($this->canonicalJson(...),$members);
+        }
+        return is_array($value) ? array_map($this->canonicalJson(...),$value) : $value;
     }
 
     private function ident(string $name): string
