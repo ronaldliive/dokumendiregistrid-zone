@@ -53,23 +53,33 @@ class RMKFetcher extends BaseFetcher implements Enumeratable
         }
     }
 
-    public function enumerateForwards(int $minId, int $maxFailures = 30, callable $callback = null): void
+    public function enumerateForwards(int $minId, ?int $maxFailures = null, callable $callback = null): void
     {
         // enumerates in ascending order
         // check if not 404 and then pass contents to callback
+        $maxFailures ??= max(1, (int) config('import_health.rmk_missing_ids', 200));
         $failures = 0;
         for ($i = $minId; $failures < $maxFailures; $i++) {
             $url = "https://adr.rmk.ee/api/dokument/$i";
-            $res = $this->http()->get($url);
+            $res = $this->baseHttp()->timeout(12)->connectTimeout(4)->get($url);
+            if ($res->status() === 404 || $res->status() === 410) {
+                $failures++;
+                continue;
+            }
+            $res->throw();
+            if (!$res->successful()) throw new \RuntimeException('Unexpected RMK status ' . $res->status());
             if ($res->successful()) {
                 $data = $res->json();
+                if (!is_array($data) || !array_key_exists('data', $data) || ($data['data'] !== false && !is_array($data['data']))) {
+                    throw new \RuntimeException('Unparseable RMK registry response');
+                }
                 if ($data['data'] === false) {
                     warning("No data for $i");
                     $failures++;
                     continue;
                 }
                 $failures = 0;
-                $callback($data);
+                if ($callback) $callback($data);
             } else {
                 warning("Failed to fetch $i");
                 $failures++;

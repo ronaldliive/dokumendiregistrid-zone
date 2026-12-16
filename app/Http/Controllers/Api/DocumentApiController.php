@@ -27,13 +27,9 @@ class DocumentApiController extends Controller
             'page' => 'nullable|integer|min:1',
         ]);
 
-        if ($search = $request->get('query')) {
-            $query = DB::table('fts_documents')
-                ->join('documents', 'fts_documents.rowid', '=', 'documents.id')
-                ->whereFullText('fts_documents', $search);
-        } else {
-            $query = DB::table('documents');
-        }
+        $search = $request->get('query');
+        $search = is_string($search) ? $search : null;
+        $query = \App\Lib\DB\SearchDialect::query($search);
 
         $query->whereNotIn('documents.id', Document::hiddenIds());
 
@@ -85,9 +81,8 @@ class DocumentApiController extends Controller
             $page = (int)($request->page ?? 1);
             $perPage = 100;
 
-            $ids = $query->offset(($page - 1) * $perPage)
+            $ids = \App\Lib\DB\SearchDialect::rank($query, $search)->offset(($page - 1) * $perPage)
                 ->limit($perPage)
-                ->orderBy('rank')
                 ->pluck('id');
 
             $items = Document::query()->whereIn('id', $ids)
@@ -109,7 +104,7 @@ class DocumentApiController extends Controller
         } catch (\Exception $e) {
             if (str_contains($e->getMessage(), 'fts5') || str_contains($e->getMessage(), 'column')) {
                 return response()->json([
-                    'error' => 'Invalid search query. The "query" parameter uses SQLite FTS5 syntax. Wrap exact phrases in double quotes.',
+                    'error' => 'Invalid search query. The "query" parameter uses full-text search syntax. Wrap exact phrases in double quotes.',
                 ], 422);
             }
             throw $e;

@@ -2,7 +2,7 @@
 
 @section('title', "$document->title - {$document->organisation->name}")
 
-@section('description', $document->ai_summary ? strip_tags($document->ai_summary) : null)
+@section('description', $document->ai_summary ? strip_tags($document->ai_summary) : '')
 
 @section('head')
     <link rel="canonical"

@@ -1,10 +1,16 @@
 <x-mail::message>
 @if($recovered)
+@if($area ?? null)
+# {{ $area }}: korras
+
+Varasemad hoiatused on lahenenud.
+@else
 # Dokumendikontroll töötab jälle
 
 Daemon annab taas elumärke ja ühtegi hosti ei ole pikalt peatatud.
+@endif
 @else
-# Dokumendikontroll vajab tähelepanu
+# {{ $area ?? "Dokumendikontroll" }} vajab tähelepanu
 
 @foreach($problems as $problem)
 - {{ $problem }}

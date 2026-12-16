@@ -26,6 +26,11 @@ class RunFastRebuild extends Command
      */
     public function handle()
     {
+        if (DB::getDriverName() === 'pgsql') {
+            $this->info('PostgreSQL regenerates search vectors automatically.');
+            return self::SUCCESS;
+        }
+
         DB::unprepared(<<<SQLITE
         PRAGMA journal_mode = OFF;
         PRAGMA synchronous = OFF;

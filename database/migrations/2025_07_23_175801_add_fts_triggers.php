@@ -10,6 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') return;
         \Illuminate\Support\Facades\DB::unprepared(<<<SQLITE
         --- create triggers for fts_documents
         CREATE TRIGGER documents_ai AFTER INSERT ON documents
@@ -42,6 +43,7 @@ SQLITE
      */
     public function down(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') return;
         \Illuminate\Support\Facades\DB::unprepared(<<<SQLITE
         drop trigger documents_ai;
         drop trigger documents_ad;

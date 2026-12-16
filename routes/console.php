@@ -8,6 +8,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote')->hourly();
 
+Schedule::command('app:disk-health')->everyFifteenMinutes()->withoutOverlapping(14);
+
 // PII pipeline: dispatch extraction / assessment jobs for whatever is behind
 // the current prompt or rules version (see pii_plan.md §3). Needs
 // `* * * * * php artisan schedule:run` in the app user's crontab.
@@ -20,3 +22,6 @@ Schedule::command('pii:auto-redact')->dailyAt('03:30')->withoutOverlapping(120);
 // Failed queue jobs are recorded on the pii_* rows themselves; the
 // failed_jobs table only needs to be kept from growing.
 Schedule::command('queue:prune-failed', ['--hours' => 168])->weekly();
+
+// Warn if a register stops importing or its index becomes inaccessible.
+Schedule::command('app:import-health')->hourly()->withoutOverlapping(60);

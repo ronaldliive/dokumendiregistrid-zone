@@ -13,11 +13,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(\App\Http\Middleware\NoIndex::class);
         $middleware->throttleApi();
         $middleware->prependToGroup('api', [
             \App\Http\Middleware\RequireUserAgent::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->respond(fn (\Symfony\Component\HttpFoundation\Response $response)
+            => \App\Http\Middleware\NoIndex::apply($response));
     })->create();

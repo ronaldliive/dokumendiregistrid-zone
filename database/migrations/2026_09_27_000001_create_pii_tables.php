@@ -104,7 +104,7 @@ return new class extends Migration {
             // pending | applied | failed
             $table->string('text_status', 16)->default('pending');
             // pending | applied | partially_applied | failed | skipped
-            $table->string('files_status', 16)->default('pending');
+            $table->string('files_status', 32)->default('pending');
             $table->json('log')->nullable();
             $table->timestamp('reverted_at')->nullable();
             $table->string('reverted_by', 64)->nullable();

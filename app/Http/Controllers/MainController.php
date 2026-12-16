@@ -21,13 +21,9 @@ class MainController extends Controller
 
     public function index(Request $request)
     {
-        if ($search = $request->get('query')) {
-            $query = DB::table('fts_documents')
-                ->join('documents', 'fts_documents.rowid', '=', 'documents.id')
-                ->whereFullText('fts_documents', $search);
-        } else {
-            $query = DB::table('documents');
-        }
+        $search = $request->get('query');
+        $search = is_string($search) ? $search : null;
+        $query = \App\Lib\DB\SearchDialect::query($search);
 
         // Hidden and removed documents never reach visitors through search;
         // admins still find them. Excluding the few hidden ids (rather than
@@ -65,7 +61,9 @@ class MainController extends Controller
         }
 
         if ($minDelta = (int)$request->min_delta) {
-            $query->whereRaw("julianday(created_at) - julianday(registration_date) >= $minDelta");
+            $query->whereRaw(DB::getDriverName() === 'pgsql'
+                ? 'extract(epoch from (created_at - registration_date::timestamp)) / 86400 >= ?'
+                : 'julianday(created_at) - julianday(registration_date) >= ?', [$minDelta]);
         }
 
 
@@ -78,9 +76,8 @@ class MainController extends Controller
                     ->orderBy('documents.original_id', 'desc');
             }
 
-            $ids = $query->offset((($request->page ?? 1) - 1) * 100)
+            $ids = \App\Lib\DB\SearchDialect::rank($query, $search)->offset((($request->page ?? 1) - 1) * 100)
                 ->limit(100)
-                ->orderBy('rank')
                 ->pluck('id');
 
             $items = Document::query()->whereIn('id', $ids)
@@ -101,7 +98,7 @@ class MainController extends Controller
             if (str_contains($e->getMessage(), 'fts5') || str_contains($e->getMessage(), 'column')) {
                 return view('welcome', [
                     'documents' => Document::query()->whereRaw('1=0')->paginate(100),
-                    'error' => 'Vigane otsisõna. Otsisõna lahter kasutab SQLite täistekstiotsingut. Kui otsid kindlat fraasi, pane oma otsisõna jutumärkidesse.'
+                    'error' => 'Vigane otsisõna. Otsisõna lahter kasutab täistekstiotsingut. Kui otsid kindlat fraasi, pane oma otsisõna jutumärkidesse.'
                 ]);
             }
         }
@@ -181,14 +178,16 @@ class MainController extends Controller
 
     public function archiveOrg(string $orgSlug)
     {
+        $yearExpr = \App\Lib\DB\SearchDialect::datePart('year');
+        $monthExpr = \App\Lib\DB\SearchDialect::datePart('month');
         $org = Organisation::query()->where('slug', $orgSlug)->firstOrFail();
 
         $documentsPerYear = Document::query()
             ->where('organisation_id', $org->id)
             ->toBase()
-            ->selectRaw("strftime('%Y', registration_date) as year, COUNT(*) as count, SUM(CASE WHEN  restriction='AK' THEN 1 ELSE 0 END) as ak_count")
-            ->groupByRaw("strftime('%Y', registration_date)")
-            ->orderByRaw("strftime('%Y', registration_date) desc")
+            ->selectRaw("$yearExpr as year, COUNT(*) as count, SUM(CASE WHEN restriction='AK' THEN 1 ELSE 0 END) as ak_count")
+            ->groupByRaw("$yearExpr")
+            ->orderByRaw("$yearExpr desc")
             ->get();
 
         return view('archive.years', [
@@ -199,17 +198,19 @@ class MainController extends Controller
 
     public function archiveYear($orgSlug, string $year)
     {
+        $yearExpr = \App\Lib\DB\SearchDialect::datePart('year');
+        $monthExpr = \App\Lib\DB\SearchDialect::datePart('month');
         $org = Organisation::query()->where('slug', $orgSlug)->firstOrFail();
 
         $year = (int)$year;
         // documents per month
         $documentsPerMonth = Document::query()
             ->where('organisation_id', $org->id)
-            ->whereRaw("strftime('%Y', registration_date) = '$year'")
+            ->whereRaw("$yearExpr = ?", [(string)$year])
             ->toBase()
-            ->selectRaw("strftime('%m', registration_date) as month, COUNT(*) as count")
-            ->groupByRaw("strftime('%m', registration_date)")
-            ->orderByRaw("strftime('%m', registration_date) desc")
+            ->selectRaw("$monthExpr as month, COUNT(*) as count")
+            ->groupByRaw("$monthExpr")
+            ->orderByRaw("$monthExpr desc")
             ->get();
 
         return view('archive.months', [
@@ -221,6 +222,8 @@ class MainController extends Controller
 
     public function archiveMonth($orgSlug, string $year, string $month)
     {
+        $yearExpr = \App\Lib\DB\SearchDialect::datePart('year');
+        $monthExpr = \App\Lib\DB\SearchDialect::datePart('month');
         $org = Organisation::query()->where('slug', $orgSlug)->firstOrFail();
 
         $year = (int)$year;
@@ -228,8 +231,8 @@ class MainController extends Controller
 
         $documents = Document::query()
             ->where('organisation_id', $org->id)
-            ->whereRaw("strftime('%Y', registration_date) = '$year'")
-            ->whereRaw("strftime('%m', registration_date) = '$month'")
+            ->whereRaw("$yearExpr = ?", [(string)$year])
+            ->whereRaw("$monthExpr = ?", [$month])
             ->when(!session('is_admin'), fn($q) => $q->visible())
             ->orderBy('registration_date', 'desc')
             ->orderBy('original_id', 'desc')

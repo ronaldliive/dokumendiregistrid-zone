@@ -25,7 +25,7 @@ return new class extends Migration {
         // Use IF EXISTS because on newer Laravel/SQLite the Schema::table() call above
         // recreates the files table (to add the FK column), which cascades and drops
         // the attached triggers automatically.
-        \Illuminate\Support\Facades\DB::unprepared(<<<SQLITE
+        if (\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite') \Illuminate\Support\Facades\DB::unprepared(<<<SQLITE
         drop trigger if exists files_ai;
         drop trigger if exists files_ad;
         drop trigger if exists files_au;

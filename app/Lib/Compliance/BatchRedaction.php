@@ -31,6 +31,9 @@ class BatchRedaction
      */
     public function run(array $bands, string $reason, ?string $reference, bool $apply, bool $includeReviewed = false, int $limit = 0, string $actor = self::ACTOR): array
     {
+        if ($apply) {
+            app(\App\Lib\Health\DiskHealth::class)->assertSpace();
+        }
         $documentIds = PiiAssessment::query()->whereIn('band', $bands)->distinct()->pluck('document_id');
         return $this->over($documentIds->all(), $bands, $reason, $reference, $apply, $includeReviewed, $limit, $actor);
     }
@@ -44,6 +47,9 @@ class BatchRedaction
      */
     public function runForDocuments(array $documentIds, string $reason, ?string $reference, bool $apply, string $actor = self::ACTOR, array $bands = PiiAssessment::BANDS): array
     {
+        if ($apply) {
+            app(\App\Lib\Health\DiskHealth::class)->assertSpace();
+        }
         return $this->over($documentIds, $bands, $reason, $reference, $apply, false, 0, $actor);
     }
 

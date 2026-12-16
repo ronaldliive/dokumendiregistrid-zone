@@ -28,20 +28,27 @@ class ListQueueTool extends ComplianceTool
             'public_sector' => 'nullable|boolean',
         ]);
 
-        $personalData = "(exists (select 1 from json_each(review_items.flags) where json_extract(value, '$.personal_data') = 1)"
-            . " or exists (select 1 from document_remote_states s where s.document_id = review_items.document_id and s.personal_data_restriction = 1))";
+        $postgres = (new ReviewItem)->getConnection()->getDriverName() === 'pgsql';
+        // Fixed column names and bound values; JSON booleans are true/false in
+        // PostgreSQL but 1/0 in SQLite's json_extract.
+        $flag = static function (string $field) use ($postgres): string {
+            return $postgres
+                ? "exists (select 1 from jsonb_array_elements(coalesce(review_items.flags::jsonb, '[]'::jsonb)) as entry(value) where entry.value->>'$field' = ?)"
+                : "exists (select 1 from json_each(review_items.flags) where json_extract(value, '$.$field') = ?)";
+        };
+        $personalData = '('.$flag('personal_data')
+            . ' or exists (select 1 from document_remote_states s where s.document_id = review_items.document_id and s.personal_data_restriction = '
+            . ($postgres ? 'true' : '1').'))';
+        $true = $postgres ? 'true' : 1;
+        $false = $postgres ? 'false' : 0;
 
         $query = ReviewItem::query()
             ->where('status', $data['status'] ?? ReviewItem::STATUS_OPEN)
-            ->when($data['source'] ?? null, fn($q, $s) => $q->whereRaw("exists (select 1 from json_each(review_items.flags) where json_extract(value, '$.source') = ?)", [$s]))
-            ->when($data['reference'] ?? null, fn($q, $r) => $q->whereRaw("exists (select 1 from json_each(review_items.flags) where json_extract(value, '$.reference') = ?)", [$r]))
-            ->when(isset($data['personal_data']), fn($q) => $q->whereRaw($data['personal_data'] ? $personalData : "not $personalData"))
-            // A flag records whether its requester is a public body; flags
-            // without a requester (the daemon) match neither value.
-            ->when(isset($data['public_sector']), fn($q) => $q->whereRaw(
-                "exists (select 1 from json_each(review_items.flags) where json_extract(value, '$.public_sector') = ?)",
-                [$data['public_sector'] ? 1 : 0]
-            ));
+            ->when($data['source'] ?? null, fn($q, $source) => $q->whereRaw($flag('source'), [$source]))
+            ->when($data['reference'] ?? null, fn($q, $reference) => $q->whereRaw($flag('reference'), [$reference]))
+            ->when(isset($data['personal_data']), fn($q) => $q->whereRaw($data['personal_data'] ? $personalData : "not $personalData", [$true]))
+            // Flags without a requester match neither value.
+            ->when(isset($data['public_sector']), fn($q) => $q->whereRaw($flag('public_sector'), [$data['public_sector'] ? $true : $false]));
 
         $total = (clone $query)->count();
         $items = $query->with('document.organisation', 'document.remoteState')

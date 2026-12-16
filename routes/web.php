@@ -4,7 +4,6 @@ use App\Http\Controllers\DocumentAdminController;
 use App\Http\Controllers\MainController;
 use App\Http\Controllers\PiiController;
 use App\Http\Controllers\RecheckController;
-use App\Http\Controllers\SitemapsController;
 use App\Http\Controllers\TakedownController;
 use Illuminate\Support\Facades\Route;
 
@@ -65,7 +64,3 @@ Route::post('/haldus/isikuandmed/redigeerimine/{redaction}/failid-uuesti', [PiiC
 Route::get('login', [MainController::class, 'login'])->name('login');
 Route::post('login', [MainController::class, 'login']);
 Route::get('logout', [MainController::class, 'logout'])->name('logout');
-
-Route::get('sitemap.xml', [SitemapsController::class, 'index'])->name('sitemap');
-Route::get('sitemap-pages.xml', [SitemapsController::class, 'pages'])->name('sitemap');
-Route::get('sitemaps/{orgSlug}/{year}.xml', [SitemapsController::class, 'orgSitemap'])->name('sitemap.org');

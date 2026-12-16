@@ -105,7 +105,7 @@ class ApiDocsController extends Controller
                 '/documents' => [
                     'get' => [
                         'summary' => 'Search documents',
-                        'description' => 'Full-text search and filtering over documents. Uses SQLite FTS5 syntax for the `query` parameter (wrap exact phrases in double quotes).',
+                        'description' => 'Full-text search and filtering over documents. Uses database full-text search syntax for the `query` parameter (wrap exact phrases in double quotes).',
                         'parameters' => [
                             ['name' => 'query', 'in' => 'query', 'schema' => ['type' => 'string'], 'description' => 'FTS5 search expression. Searches title, responsible, series, "to", function, original_id, reference and file contents.'],
                             ['name' => 'org_ids', 'in' => 'query', 'schema' => ['type' => 'string'], 'description' => 'Comma-separated list of organisation IDs to filter by.'],

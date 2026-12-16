@@ -19,6 +19,11 @@ return new class extends Migration {
             $table->timestamp('earliest_fetched_at')->nullable();
             $table->timestamps();
         });
+        if (\Illuminate\Support\Facades\DB::getDriverName() === 'pgsql') {
+            Schema::table('documents', function (Blueprint $table) {
+                $table->foreign('organisation_id')->references('id')->on('organisations');
+            });
+        }
     }
 
     /**
@@ -26,6 +31,9 @@ return new class extends Migration {
      */
     public function down(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() === 'pgsql') {
+            Schema::table('documents', fn (Blueprint $table) => $table->dropForeign(['organisation_id']));
+        }
         Schema::dropIfExists('organisations');
     }
 };

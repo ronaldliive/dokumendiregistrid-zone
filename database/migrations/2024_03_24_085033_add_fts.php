@@ -11,6 +11,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') return;
         \Illuminate\Support\Facades\DB::statement('drop table if exists documents_fts;');
 
         \Illuminate\Support\Facades\DB::unprepared(<<<SQLITE
@@ -44,6 +45,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') return;
         DB::unprepared(<<<SQLITE
         drop trigger files_ai;
         drop trigger files_ad;

@@ -15,16 +15,16 @@ class RecheckHealthMail extends Mailable
     /**
      * @param string[] $problems
      */
-    public function __construct(public array $problems, public bool $recovered)
+    public function __construct(public array $problems, public bool $recovered, public ?string $area = null)
     {
     }
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: $this->recovered
+            subject: $this->area ? ($this->area . ($this->recovered ? ": korras" : ": vajab tähelepanu")) : ($this->recovered
                 ? 'Dokumendikontroll: daemon töötab jälle'
-                : 'Dokumendikontroll: daemon vajab tähelepanu',
+                : 'Dokumendikontroll: daemon vajab tähelepanu'),
         );
     }
 
@@ -34,6 +34,7 @@ class RecheckHealthMail extends Mailable
             markdown: 'emails.recheck.health',
             with: [
                 'problems' => $this->problems,
+                'area' => $this->area,
                 'recovered' => $this->recovered,
                 'url' => route('recheck.index'),
             ],

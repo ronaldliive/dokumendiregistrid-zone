@@ -46,6 +46,11 @@ class ReviewQueue
         }
 
         return $this->writeTransaction(function () use ($document, $fileKey, $source, $priority, $reference, $note, $refs) {
+            if (DB::getDriverName() === 'pgsql') {
+                // A missing open item cannot be row-locked; serialize creation per subject.
+                DB::select("select pg_advisory_xact_lock(hashtextextended(?, 0))",
+                    [$document ? 'review-document:'.$document->id : 'review-file:'.$fileKey]);
+            }
             $item = $this->latestItem($document, $fileKey);
 
             if ($item && $document?->isRemoved()) {

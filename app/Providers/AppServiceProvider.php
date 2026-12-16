@@ -29,7 +29,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        app('db.connection')->setQueryGrammar(new SQLiteGrammar());
+        $connection = app('db.connection');
+        if ($connection->getDriverName() === 'sqlite') {
+            $constructor = (new \ReflectionClass(SQLiteGrammar::class))->getConstructor();
+            $connection->setQueryGrammar($constructor && $constructor->getNumberOfRequiredParameters()
+                ? new SQLiteGrammar($connection) : new SQLiteGrammar());
+        }
 
         RateLimiter::for('api', function (Request $request) {
             return (new Limit($request->ip(), 10, 10))->response(function () {

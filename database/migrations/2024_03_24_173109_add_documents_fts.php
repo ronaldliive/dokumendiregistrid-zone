@@ -11,6 +11,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') return;
         DB::unprepared(<<<SQLITE
         create virtual table fts_documents using fts5
         (
@@ -35,6 +36,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') return;
         //
     }
 };

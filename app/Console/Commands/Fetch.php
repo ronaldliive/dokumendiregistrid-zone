@@ -2,13 +2,11 @@
 
 namespace App\Console\Commands;
 
-use App\Lib\Fetcher\AdrFetcher;
 use App\Lib\Fetcher\DateTypeBasedList;
 use App\Lib\Fetcher\Enumeratable;
 use App\Models\Organisation;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class Fetch extends Command
@@ -37,9 +35,29 @@ class Fetch extends Command
         /** @var Organisation $org */
         $org = Organisation::query()->findOrFail($orgId);
         $this->info("Fetching $org->name ($org->id)");
-        $fetcher = $org->getFetcher();
-        $this->info("Fetcher type: " . get_class($fetcher));
+        $health = app(\App\Lib\Import\ImportHealth::class);
+        $started = now();
+        try {
+            $fetcher = $org->getFetcher();
+            $this->info("Fetcher type: " . get_class($fetcher));
+            $result = $this->fetch($org, $fetcher);
+            if ($result !== self::SUCCESS) {
+                $health->recordFailure($org);
+                return $result;
+            }
+        } catch (\Throwable $error) {
+            $health->recordFailure($org);
+            throw $error;
+        }
 
+        $org->last_fetched_at = now();
+        $org->save();
+        $health->recordSuccess($org, $started);
+        return self::SUCCESS;
+    }
+
+    private function fetch(Organisation $org, \App\Lib\Fetcher\BaseFetcher $fetcher): int
+    {
         if ($this->option('no-files')) {
             $fetcher->setDownloadFiles(false);
         }
@@ -71,25 +89,26 @@ class Fetch extends Command
             } else {
                 if (!$this->option('start')) {
                     $this->error("Start id is required for backwards enumeration");
-                    return;
+                    return self::FAILURE;
                 }
-                $fetcher->enumerateBackwards($this->option('start'), $this->option('end') ?? 1, callback: function (array $data) use ($fetcher) {
+                $failed = false;
+                $fetcher->enumerateBackwards($this->option('start'), $this->option('end') ?? 1, callback: function (array $data) use ($fetcher, &$failed) {
                     try {
                         retry(3, function () use ($fetcher, $data) {
                             $doc = $fetcher->store(null, null, $data);
                             $this->info("Fetched " . $doc->url);
                         }, 5000);
                     } catch (\Exception $e) {
+                        $failed = true;
                         Log::error($e);
                     }
                 });
+                if ($failed) return self::FAILURE;
             }
         } else {
             $this->error("Fetcher does not implement DateTypeBasedList or Enumeratable");
-            return;
+            return self::FAILURE;
         }
-
-        $org->last_fetched_at = now();
-        $org->save();
+        return self::SUCCESS;
     }
 }
