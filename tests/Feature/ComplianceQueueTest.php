@@ -94,7 +94,6 @@ class ComplianceQueueTest extends TestCase
         $this->get('/?query=kaskkiri')->assertOk()->assertSee('Avalik kaskkiri')->assertDontSee('Varjatud kaskkiri');
         $this->get(route('dossier', 'kaskkirjad-2014'))->assertOk()->assertSee('Avalik kaskkiri')->assertDontSee('Varjatud kaskkiri');
         $this->get(route('archiveMonth', ['rmk', 2014, 2]))->assertOk()->assertSee('Avalik kaskkiri')->assertDontSee('Varjatud kaskkiri');
-        $this->get('/sitemaps/rmk/2014.xml')->assertOk()->assertSee("/dokumendid/{$shown->id}/", false)->assertDontSee("/dokumendid/{$hidden->id}/", false);
 
         $api = $this->withHeader('User-Agent', 'test')->getJson('/api/documents?query=kaskkiri')->assertOk();
         $this->assertSame([$shown->id], array_column($api->json('data'), 'id'));

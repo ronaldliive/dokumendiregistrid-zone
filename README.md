@@ -156,15 +156,30 @@ The public UI is in Estonian; the most relevant routes (see
 - `/arhiiv`, `/arhiiv/{org}`, `/arhiiv/{org}/{year}`,
   `/arhiiv/{org}/{year}/{month}` — archive browsing.
 - `/projektist` — about page.
-- `/sitemap.xml` and per-organisation sitemaps under `/sitemaps/...`.
 
 Admin-only routes (gated by an `is_admin` session flag set after logging
 in with `ADMIN_TOKEN`) cover document/file deletion, file replacement and
 re-indexing.
 
 Documents with `visible = false` (hidden or removed) are left out of
-search, the API list, dossiers, archive month pages, sitemaps and related
+search, the API list, dossiers, archive month pages and related
 documents. Removed documents answer `410 Gone`.
+
+## Indexing policy
+
+This fork has no sitemap endpoints or sitemap declarations in robots.txt. HTTP
+responses, including Laravel errors, carry X-Robots-Tag: noindex, nofollow,
+noarchive. Apache also applies that header to static files; enable mod_headers.
+For an Nginx deployment use add_header X-Robots-Tag "noindex, nofollow, noarchive"
+always at the server level and inherit it in asset locations that add their own
+headers. Apply the same header at any separate attachment CDN edge before
+making that CDN public, or keep the bucket private. A header at the application
+cannot control a separate public file host.
+
+Do not disallow the portal in robots.txt: crawlers need to see the noindex
+response to remove already discovered URLs. This is not access control and
+only applies to search engines that honor the directive. Keep restricted data
+out of public storage.
 
 ## Compliance review queue (MCP)
 
