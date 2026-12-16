@@ -22,3 +22,6 @@ Schedule::command('pii:auto-redact')->dailyAt('03:30')->withoutOverlapping(120);
 // Failed queue jobs are recorded on the pii_* rows themselves; the
 // failed_jobs table only needs to be kept from growing.
 Schedule::command('queue:prune-failed', ['--hours' => 168])->weekly();
+
+// Warn if a register stops importing or its index becomes inaccessible.
+Schedule::command('app:import-health')->hourly()->withoutOverlapping(60);
