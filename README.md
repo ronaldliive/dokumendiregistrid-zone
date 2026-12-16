@@ -223,9 +223,16 @@ one-byte GET, so it sees what the cache serves and reports `cache`
 ./vendor/bin/phpunit
 ```
 
-The suite uses an in-memory SQLite database and does not touch the
-configured registry endpoints — fetcher tests are driven by fixtures under
-`tests/__fixtures/`.
+GitHub Actions runs the offline suite on PostgreSQL 16 and in-memory SQLite.
+For a local SQLite run use the PHPUnit defaults; for PostgreSQL, supply
+DB_CONNECTION=pgsql and the credentials of a disposable test database.
+Never point the PHPUnit suite at a live database. Install the Java, Python and
+LibreOffice parser dependencies listed in the workflow. Registry tests use
+fixtures under `tests/__fixtures/`; use `--exclude-group external` to skip
+explicit live integration probes.
+
+See [import health](docs/import-health.md), [disk health](docs/disk-health.md)
+and [private read-only MCP](docs/private-mcp.md) for deployment checks.
 
 ## License
 
