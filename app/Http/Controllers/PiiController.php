@@ -51,7 +51,7 @@ class PiiController extends Controller
         $assessments = null;
         if ($group) {
             $groups = (clone $base)
-                ->selectRaw("organisations.name as org_name, documents.organisation_id, documents.series, count(*) as total, sum(pii_assessments.band = 'HIGH') as high, sum(pii_assessments.band = 'WARN') as warn, sum(pii_assessments.band = 'INFO') as info, sum(pii_assessments.reviewed_at is null) as unreviewed, sum(documents.redacted_at is not null) as redacted")
+                ->selectRaw("organisations.name as org_name, documents.organisation_id, documents.series, count(*) as total, count(case when pii_assessments.band = 'HIGH' then 1 end) as high, count(case when pii_assessments.band = 'WARN' then 1 end) as warn, count(case when pii_assessments.band = 'INFO' then 1 end) as info, count(case when pii_assessments.reviewed_at is null then 1 end) as unreviewed, count(case when documents.redacted_at is not null then 1 end) as redacted")
                 ->groupBy('documents.organisation_id', 'organisations.name', 'documents.series')
                 ->orderByDesc('high')->orderByDesc('warn')->orderByDesc('total')
                 ->get();
@@ -70,11 +70,11 @@ class PiiController extends Controller
             // Removed documents have nothing left to review.
             ->whereHas('document', fn($q) => $q->whereNull('removed_at'))
             // Only what still needs reviewing: the per-band figures count unreviewed assessments.
-            ->selectRaw("sum(reviewed_at is null) as unreviewed, sum(reviewed_at is null and band = 'HIGH') as high, sum(reviewed_at is null and band = 'WARN') as warn, sum(reviewed_at is null and band = 'INFO') as info")
+            ->selectRaw("count(case when reviewed_at is null then 1 end) as unreviewed, count(case when reviewed_at is null and band = 'HIGH' then 1 end) as high, count(case when reviewed_at is null and band = 'WARN' then 1 end) as warn, count(case when reviewed_at is null and band = 'INFO' then 1 end) as info")
             ->first();
 
         $backlog = PiiExtraction::query()
-            ->selectRaw("sum(status = 'pending') as pending, sum(status = 'failed') as failed, sum(status = 'needs_ocr') as needs_ocr, sum(status = 'too_large') as too_large, sum(status = 'done') as done, sum(input_tokens + output_tokens) as tokens_total")
+            ->selectRaw("count(case when status = 'pending' then 1 end) as pending, count(case when status = 'failed' then 1 end) as failed, count(case when status = 'needs_ocr' then 1 end) as needs_ocr, count(case when status = 'too_large' then 1 end) as too_large, count(case when status = 'done' then 1 end) as done, sum(input_tokens + output_tokens) as tokens_total")
             ->first();
 
         $failures = PiiExtraction::query()->with('document')->where('status', PiiExtraction::STATUS_FAILED)->latest('id')->limit(20)->get();

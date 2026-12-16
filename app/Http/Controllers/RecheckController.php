@@ -38,11 +38,11 @@ class RecheckController extends Controller
 
         $counts = DocumentStatusChange::query()
             ->unacknowledged()
-            ->selectRaw("count(*) as total, sum(personal_data) as personal, sum(to_status = 'restricted') as restricted, sum(to_status = 'gone') as gone, sum(to_status = 'public') as public")
+            ->selectRaw("count(*) as total, count(case when personal_data then 1 end) as personal, count(case when to_status = 'restricted' then 1 end) as restricted, count(case when to_status = 'gone' then 1 end) as gone, count(case when to_status = 'public' then 1 end) as public")
             ->first();
 
         $queue = DocumentRemoteState::query()
-            ->selectRaw("count(*) as total, sum(remote_status is null) as unchecked, sum(next_check_at is null or next_check_at <= ?) as due, sum(remote_status = 'public') as public, sum(remote_status = 'restricted') as restricted, sum(remote_status = 'gone') as gone, sum(check_error_count > 0) as erroring", [now()])
+            ->selectRaw("count(*) as total, count(case when remote_status is null then 1 end) as unchecked, count(case when next_check_at is null or next_check_at <= ? then 1 end) as due, count(case when remote_status = 'public' then 1 end) as public, count(case when remote_status = 'restricted' then 1 end) as restricted, count(case when remote_status = 'gone' then 1 end) as gone, count(case when check_error_count > 0 then 1 end) as erroring", [now()])
             ->first();
 
         // Due documents the daemon cannot reach right now, per paused host, so

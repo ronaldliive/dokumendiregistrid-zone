@@ -18,23 +18,23 @@ return new class extends Migration {
             $table->longText('ai_title')->nullable();
             $table->longText('ai_summary')->nullable();
 
-            $table->string('url')->nullable();
+            $table->text('url')->nullable();
             $table->string('original_id');
 
-            $table->string('title');
-            $table->string('reference');
+            $table->text('title');
+            $table->text('reference');
             $table->date('registration_date');
-            $table->string('type');
+            $table->text('type');
 
-            $table->string('function')->nullable();
-            $table->string('series')->nullable();
-            $table->string('dossier')->nullable();
+            $table->text('function')->nullable();
+            $table->text('series')->nullable();
+            $table->text('dossier')->nullable();
 
             $table->string('restriction');
 
-            $table->string('to')->nullable();
-            $table->string('method')->nullable();
-            $table->string('responsible')->nullable();
+            $table->text('to')->nullable();
+            $table->text('method')->nullable();
+            $table->text('responsible')->nullable();
 
             $table->timestamps();
 
