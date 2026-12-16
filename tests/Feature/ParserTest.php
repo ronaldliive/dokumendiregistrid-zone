@@ -21,6 +21,12 @@ use Tests\TestCase;
 class ParserTest extends TestCase
 {
     use RefreshDatabase;
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('r2');
+    }
+
 
     /**
      * @test
