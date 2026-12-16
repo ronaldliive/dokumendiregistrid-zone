@@ -12,7 +12,8 @@ return new class extends Migration {
     {
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
-            $table->foreignIdFor(\App\Models\Organisation::class)->constrained();
+            $organisation = $table->foreignIdFor(\App\Models\Organisation::class);
+            if (\Illuminate\Support\Facades\DB::getDriverName() !== 'pgsql') $organisation->constrained();
 
             $table->longText('ai_title')->nullable();
             $table->longText('ai_summary')->nullable();

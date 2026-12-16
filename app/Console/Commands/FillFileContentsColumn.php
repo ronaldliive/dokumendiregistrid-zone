@@ -26,16 +26,6 @@ class FillFileContentsColumn extends Command
      */
     public function handle()
     {
-        // to the Document file_contents column, add all the file contents from the files table
-        \Illuminate\Support\Facades\DB::unprepared(<<<SQLITE
-        update documents
-        set file_contents = (
-            select group_concat(f.name || ' ' || f.contents, '  ') as file_contents
-            from files f
-            where f.document_id = documents.id
-        ) ;
-        SQLITE
-        );
-
+        \App\Lib\DB\SearchDialect::fillFileContents();
     }
 }

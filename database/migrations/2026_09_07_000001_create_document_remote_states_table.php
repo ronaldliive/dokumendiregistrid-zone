@@ -37,7 +37,7 @@ return new class extends Migration {
         });
 
         // Keep hidden what the old `last_visibility = 'AK'` gate hides today.
-        DB::statement("update documents set visible = 0 where last_visibility = 'AK'");
+        DB::statement("update documents set visible = false where last_visibility = 'AK'");
 
         // Seed state rows for every recheckable document, carrying over the
         // audit:full results where they exist:

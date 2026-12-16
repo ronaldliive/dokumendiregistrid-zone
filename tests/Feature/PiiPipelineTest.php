@@ -252,7 +252,7 @@ class PiiPipelineTest extends TestCase
         $this->assertStringContainsString($file->redacted_location, $file->url);
 
         // FTS no longer finds the name
-        $hits = \DB::table('fts_documents')->whereFullText('fts_documents', '"Maasikas"')->count();
+        $hits = \App\Lib\DB\SearchDialect::query('"Maasikas"')->count();
         $this->assertSame(0, $hits);
 
         // Revert

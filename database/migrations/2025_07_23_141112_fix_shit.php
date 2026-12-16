@@ -12,6 +12,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') return;
         // Drop the fts table
         \Illuminate\Support\Facades\DB::unprepared(<<<SQLITE
         drop table fts_documents;
@@ -47,6 +48,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') return;
         //
     }
 };

@@ -13,6 +13,11 @@ class ReindexDocumentsFts extends Command
 
     public function handle()
     {
+        if (DB::getDriverName() === 'pgsql') {
+            $this->info('PostgreSQL regenerates search vectors automatically.');
+            return self::SUCCESS;
+        }
+
         $chunkSize = (int)$this->option('chunk');
 
         $this->info("Reindexing documents FTS5 in chunks of {$chunkSize}...");

@@ -228,21 +228,15 @@ class Document extends Model
 
     public function ftsIndexSingle()
     {
-        DB::unprepared(<<<SQLITE
-        update documents
-        set file_contents = (
-            select group_concat(f.name || ' ' || f.contents, '  ') as file_contents
-            from files f
-            where f.document_id = documents.id
-        )
-        where id = $this->id;
-        SQLITE
-        );
-
+        \App\Lib\DB\SearchDialect::fillFileContents((int)$this->id);
     }
 
     public static function ftsIndexAll()
     {
+        if (DB::getDriverName() === 'pgsql') {
+            \App\Lib\DB\SearchDialect::fillFileContents();
+            return;
+        }
         DB::unprepared(<<<SQLITE
         insert into fts_documents (rowid, title, responsible, series, "to", function, original_id, reference, file_contents)
         select documents.id,

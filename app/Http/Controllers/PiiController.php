@@ -152,7 +152,7 @@ class PiiController extends Controller
             ->when($orgId, fn($q) => $q->where('documents.organisation_id', $orgId))
             ->when($series, fn($q) => $q->where('documents.series', $series))
             ->when($matter, fn($q) => $q->whereExists(fn($s) => $s->selectRaw('1')->from('pii_extractions')->whereColumn('pii_extractions.id', 'pii_assessments.extraction_id')->where('matter', $matter)))
-            ->when($flag, fn($q) => $q->whereExists(fn($s) => $s->selectRaw('1')->from('pii_extractions')->whereColumn('pii_extractions.id', 'pii_assessments.extraction_id')->where('flags', 'like', '%"' . $flag . '"%')))
+            ->when($flag, fn($q) => $q->whereExists(fn($s) => $s->selectRaw('1')->from('pii_extractions')->whereColumn('pii_extractions.id', 'pii_assessments.extraction_id')->whereRaw('CAST(flags AS text) LIKE ?', [ '%"' . $flag . '"%'])))
             ->when($context, fn($q) => $q->whereExists(fn($s) => $s->selectRaw('1')->from('pii_subjects')->whereColumn('pii_subjects.extraction_id', 'pii_assessments.extraction_id')->where(fn($w) => $w->where('context_override', $context)->orWhere(fn($x) => $x->whereNull('context_override')->where('context', $context)))))
             ->when($redacted === '1', fn($q) => $q->whereNotNull('documents.redacted_at'))
             ->when($redacted === '0', fn($q) => $q->whereNull('documents.redacted_at'));

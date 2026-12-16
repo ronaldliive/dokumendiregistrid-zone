@@ -270,3 +270,37 @@ Runtime pieces:
 - `pip3 install pymupdf`; LibreOffice for office → PDF conversion.
 - `.env`: `OPENAI_MODEL`, `PII_DAILY_TOKEN_CAP`, `R2_PRIVATE_BUCKET`; the R2
   API token must have access to both buckets.
+
+## PostgreSQL 16+: production cutover
+
+Install PDO PgSQL in production and both PDO PgSQL and PDO SQLite on the
+migration host. Configure an empty, separate PostgreSQL 16+ database using the
+example environment variables. Set PG_DATA_PATH for PostgreSQL storage on the
+same server. If remote, check its capacity separately, including WAL and indexes.
+
+1. Rehearse on an isolated database and verify a restorable backup on a different
+   filesystem. Do not copy the full database onto its existing filesystem.
+2. In a maintenance window, stop HTTP traffic, imports, queues, cron and the
+   recheck daemon. Checkpoint the SQLite WAL; close all writers. Keep the
+   original and verified backup intact after this point.
+3. Switch the app configuration to the empty PostgreSQL database, clear Laravel's
+   config cache and run php artisan migrate --force, without seeding.
+4. Run php artisan app:migrate-sqlite-to-postgres /backup/source.sqlite --dry-run,
+   then rerun without --dry-run (optionally --batch=250). Resume with exactly
+   the same frozen source and target; each committed batch records progress.
+5. Require a zero exit and MATCH for all tables. Spot-check document visibility,
+   representative searches and attachments and the admin queue. Derived SQLite
+   FTS tables and the old migration ledger are not copied. This tool does not
+   move file objects; verify their storage separately.
+6. Only then restart the app, queue and daemon with PostgreSQL settings. Before
+   new writes, roll back by restoring old code and SQLite environment settings,
+   clearing the config cache and restarting services. After new writes, freeze
+   and reconcile PostgreSQL changes before reverting. There is no reverse copier.
+
+PostgreSQL uses a generated tsvector, GIN and the simple configuration (which
+does not apply Estonian stemming). The same search form, date and filters remain;
+equivalent results need not have identical relevance scores. Quotes, OR and
+exclusion with - follow PostgreSQL web search syntax; SQLite-specific column,
+NEAR and wildcard syntax is not portable. The searchable attachment text is
+limited to the first 120,000 characters per document to bound vector size, not
+the stored text; exceptionally long metadata also has its own cap.
